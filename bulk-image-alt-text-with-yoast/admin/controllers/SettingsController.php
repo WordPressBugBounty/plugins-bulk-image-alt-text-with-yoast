@@ -8,6 +8,9 @@ use Pagup\Bialty\Core\Plugin;
 use Pagup\Bialty\Core\Request;
 use Pagup\Bialty\Traits\DomHelper;
 use Pagup\Bialty\Traits\SettingHelper;
+if ( !defined( 'ABSPATH' ) ) {
+    exit;
+}
 class SettingsController {
     use SettingHelper, DomHelper;
     public function add_settings() {
@@ -55,7 +58,29 @@ class SettingsController {
             ),
         ) );
         if ( BIALTY_PLUGIN_MODE !== "production" ) {
-            echo $this->devNotification();
+            // Fixed markup of the development banner, filtered to the tags and attributes it uses.
+            echo wp_kses( $this->devNotification(), array(
+                'div'  => array(
+                    'class' => true,
+                    'role'  => true,
+                    'style' => true,
+                ),
+                'i'    => array(
+                    'class' => true,
+                ),
+                'svg'  => array(
+                    'style'   => true,
+                    'xmlns'   => true,
+                    'viewbox' => true,
+                ),
+                'path' => array(
+                    'fill' => true,
+                    'd'    => true,
+                ),
+                'span' => array(
+                    'class' => true,
+                ),
+            ) );
         }
         echo '<div id="bialty__app"></div>';
         echo '<template id="pagup-fy2press-discovery">';
@@ -97,13 +122,19 @@ class SettingsController {
             "promo",
             "allow"
         ];
+        // A form with no post type checked sends no post_types field: that is an empty list, not an error.
+        $post_types = [];
+        if ( isset( $_POST['post_types'] ) && is_array( $_POST['post_types'] ) ) {
+            $post_types = array_map( 'sanitize_key', wp_unslash( $_POST['post_types'] ) );
+        }
+        // Each choice is kept only when it is one of the allowed values ($safe).
         $options = [
-            'post_types'      => array_map( 'sanitize_key', $_POST['post_types'] ),
-            'alt_empty'       => Request::safe( $_POST['alt_empty'] ?? '', $safe ),
-            'alt_not_empty'   => Request::safe( $_POST['alt_not_empty'] ?? '', $safe ),
-            'disable_home'    => Request::safe( $_POST['disable_home'] ?? null, $safe ),
-            'debug_mode'      => Request::safe( $_POST['debug_mode'] ?? null, $safe ),
-            'remove_settings' => Request::safe( $_POST['remove_settings'] ?? null, $safe ),
+            'post_types'      => $post_types,
+            'alt_empty'       => Request::safe( ( isset( $_POST['alt_empty'] ) ? sanitize_text_field( wp_unslash( $_POST['alt_empty'] ) ) : '' ), $safe ),
+            'alt_not_empty'   => Request::safe( ( isset( $_POST['alt_not_empty'] ) ? sanitize_text_field( wp_unslash( $_POST['alt_not_empty'] ) ) : '' ), $safe ),
+            'disable_home'    => Request::safe( ( isset( $_POST['disable_home'] ) ? sanitize_text_field( wp_unslash( $_POST['disable_home'] ) ) : '' ), $safe ),
+            'debug_mode'      => Request::safe( ( isset( $_POST['debug_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['debug_mode'] ) ) : '' ), $safe ),
+            'remove_settings' => Request::safe( ( isset( $_POST['remove_settings'] ) ? sanitize_text_field( wp_unslash( $_POST['remove_settings'] ) ) : '' ), $safe ),
         ];
         $result = update_option( 'bialty', $options );
         if ( $result ) {
@@ -140,17 +171,11 @@ class SettingsController {
                 wp_send_json_error( "Unauthorized user", 403 );
                 wp_die();
             }
-            $query = ( isset( $_POST['query'] ) ? sanitize_text_field( $_POST['query'] ) : '' );
+            $query = ( isset( $_POST['query'] ) ? sanitize_text_field( wp_unslash( $_POST['query'] ) ) : '' );
             $allowed_post_types = ( Option::check( 'post_types' ) ? maybe_unserialize( Option::get( 'post_types' ) ) : ['post', 'page'] );
             global $wpdb;
-            // Create placeholders for post types
-            $placeholders = array_fill( 0, count( $allowed_post_types ), '%s' );
-            $placeholders_string = implode( ',', $placeholders );
-            // Prepare the query parameters
-            $query_params = array_merge( ['%' . $wpdb->esc_like( $query ) . '%'], $allowed_post_types );
-            // Build and execute the query
-            $sql = $wpdb->prepare( "SELECT ID, post_title \n                FROM {$wpdb->posts} \n                WHERE post_title LIKE %s \n                AND post_type IN ({$placeholders_string})\n                AND post_status = 'publish'\n                LIMIT 20", $query_params );
-            $results = $wpdb->get_results( $sql );
+            // Prepared where it runs: one %s placeholder per post type, the escaped title search first.
+            $results = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_title LIKE %s AND post_type IN (" . implode( ',', array_fill( 0, count( $allowed_post_types ), '%s' ) ) . ") AND post_status = 'publish' LIMIT 20", array_merge( ['%' . $wpdb->esc_like( $query ) . '%'], $allowed_post_types ) ) );
             if ( is_wp_error( $results ) ) {
                 wp_send_json_error( $results->get_error_message(), 500 );
                 wp_die();
@@ -193,5 +218,3 @@ class SettingsController {
     }
 
 }
-
-$settings = new SettingsController();

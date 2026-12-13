@@ -5,6 +5,9 @@ namespace Pagup\Bialty\Controllers;
 use Pagup\Bialty\Core\Option;
 use Pagup\Bialty\Core\Plugin;
 use Pagup\Bialty\Core\Request;
+if ( !defined( 'ABSPATH' ) ) {
+    exit;
+}
 class MetaboxController {
     public function add_metabox() {
         $post_types = array('post', 'page');
@@ -51,9 +54,12 @@ class MetaboxController {
             return false;
         }
         $safe = array("use_bialty_alt_yes", "disable_bialty_yes");
-        ( Request::safe( $_POST['use_bialty_alt'] ?? '', $safe ) ? update_post_meta( $postid, 'use_bialty_alt', true ) : delete_post_meta( $postid, 'use_bialty_alt' ) );
-        ( Request::check( 'bialty_cs_alt' ) ? update_post_meta( $postid, 'bialty_cs_alt', sanitize_text_field( wp_unslash( $_POST['bialty_cs_alt'] ) ) ) : delete_post_meta( $postid, 'bialty_cs_alt' ) );
-        ( Request::safe( $_POST['disable_bialty'] ?? '', $safe ) ? update_post_meta( $postid, 'disable_bialty', true ) : delete_post_meta( $postid, 'disable_bialty' ) );
+        $use_custom_alt = ( isset( $_POST['use_bialty_alt'] ) ? sanitize_text_field( wp_unslash( $_POST['use_bialty_alt'] ) ) : '' );
+        $custom_alt = ( isset( $_POST['bialty_cs_alt'] ) ? sanitize_text_field( wp_unslash( $_POST['bialty_cs_alt'] ) ) : '' );
+        $disable = ( isset( $_POST['disable_bialty'] ) ? sanitize_text_field( wp_unslash( $_POST['disable_bialty'] ) ) : '' );
+        ( Request::safe( $use_custom_alt, $safe ) ? update_post_meta( $postid, 'use_bialty_alt', true ) : delete_post_meta( $postid, 'use_bialty_alt' ) );
+        ( !empty( $custom_alt ) ? update_post_meta( $postid, 'bialty_cs_alt', $custom_alt ) : delete_post_meta( $postid, 'bialty_cs_alt' ) );
+        ( Request::safe( $disable, $safe ) ? update_post_meta( $postid, 'disable_bialty', true ) : delete_post_meta( $postid, 'disable_bialty' ) );
     }
 
     public function check( $val ) {
@@ -61,5 +67,3 @@ class MetaboxController {
     }
 
 }
-
-$metabox = new MetaboxController();

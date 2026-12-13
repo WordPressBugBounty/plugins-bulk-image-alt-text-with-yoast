@@ -4,6 +4,9 @@ namespace Pagup\Bialty\Controllers;
 
 use Pagup\Bialty\Core\Option;
 use Pagup\Bialty\Traits\DomHelper;
+if ( !defined( 'ABSPATH' ) ) {
+    exit;
+}
 /**
  * Image tag as DomHelper expects it (getAttribute/setAttribute), backed by the
  * WP_HTML_Tag_Processor positioned on that tag. Only the attribute is edited,
@@ -109,7 +112,8 @@ class DomController {
             $img_url = $node->getAttribute( "src" );
             // Set alt for Post & Pages
             if ( is_singular( $post_types ) ) {
-                if ( empty( $node->getAttribute( 'alt' ) ) ) {
+                // An alt is empty when it is missing, has no value or is "". The text "0" is a filled alt.
+                if ( '' === $node->getAttribute( 'alt' ) ) {
                     if ( Option::check( 'alt_empty' ) ) {
                         $this->setEmpty( 'alt_empty', $node, $img_url );
                     }
@@ -177,9 +181,8 @@ class DomController {
         $args
     ) {
         if ( $template_name === 'single-product/related.php' ) {
-            $html = ob_get_clean();
-            echo $html;
-            return;
+            // The free edition does not edit this WooCommerce template: the captured output is released unchanged.
+            ob_end_flush();
         }
     }
 

@@ -1,3 +1,8 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+?>
 <div class="misc-pub-section misc-pub-section-last"><span id="timestamp">
     <?php wp_nonce_field( 'bialty_metabox', 'bialty_metabox_nonce' ); ?>
     

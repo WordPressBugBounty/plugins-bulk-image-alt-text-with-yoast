@@ -3,13 +3,13 @@ Contributors: the-rock, pagup, freemius
 Tags: Alt Text, Alt Attribute, Alt tag, Google images, SEO
 Requires at least: 4.1
 Requires PHP: 7.4
-Tested up to: 7.1
+Tested up to: 7.2
 WC tested up to: 10.9.4
-Stable tag: 2.2.10
+Stable tag: 2.2.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Automatic alt text for WordPress and WooCommerce. Dynamic, reversible, and based on your existing SEO context from Yoast, Rank Math, SEOPress, or AIOSEO.
+Automatic alt text for WordPress (WooCommerce in Pro). Dynamic, reversible, and based on your SEO context from Yoast, Rank Math, SEOPress, or AIOSEO.
 
 == Description ==
 
@@ -394,6 +394,9 @@ Digital readability is the capacity of a website to be correctly understood by a
 
 == Upgrade Notice ==
 
+= 2.2.11 =
+Recommended for all users: BIALTY no longer empties the alt text written by the author when a rule finds nothing to write, and "&" is no longer encoded twice in generated alt text.
+
 = 2.2.10 =
 Recommended security hardening for all users: BIALTY now edits only the alt attribute of images and no longer rewrites the rest of your content markup. Alt text rules now require WordPress 6.2 or later.
 
@@ -404,6 +407,15 @@ Updates the bundled Freemius SDK and adds localized Agent Control task examples 
 Recommended for all WooCommerce users: BIALTY no longer touches Cart, Checkout or My Account markup.
 
 == Changelog ==
+
+= 2.2.11 =
+* Fix: when a rule finds no text (for example a post without a focus keyword), BIALTY now keeps the alt text written by the author instead of emptying it.
+* Fix: "&" and quotation marks in post titles and site names are no longer encoded twice in the generated alt text.
+* Fix: an image whose alt text is "0" is now treated as having an alt text.
+* Fix: the image name rule now ignores the query string of the image URL (for example "?ver=1.2").
+* Fix: the blacklist search (Pro) now finds titles that contain an apostrophe, and settings can be saved with no post type selected.
+* Code hardening for the WordPress.org Plugin Check: prepared database queries, sanitized form input and direct file access guards.
+* The plugin now appears in the Plugins screen as "Bulk Auto Image Alt Text (Alt tag, Alt attribute) optimizer (image SEO)", the name it already has on WordPress.org.
 
 = 2.2.10 =
 * Security hardening: BIALTY now edits only the alt attribute of each image, and the rest of your content markup is no longer rewritten. Alt text rules now require WordPress 6.2 or later; on older WordPress versions BIALTY leaves pages unchanged and adds no alt text.

@@ -12,16 +12,6 @@ class Request
         return "";
     }
 
-    public static function check($value)
-    {
-        return isset($_POST[$value]) && !empty($_POST[$value]);
-    }
-
-    public static function text($value)
-    {
-        return static::check($value) ? sanitize_text_field( $value ) : '';
-    }
-
     public static function numeric($value)
     {
         if ( isset( $value ) && is_numeric( $value ) ) {

@@ -5,26 +5,6 @@ namespace Pagup\Bialty\Traits;
 trait SettingHelper
 {
     /**
-     * Retrieves a string of allowed post types, formatted for use in SQL queries.
-     *
-     * Global Variables:
-     * @global wpdb $wpdb WordPress database abstraction object.
-     * @return string A string of post types formatted for an SQL IN clause.
-     */
-    public function post_types() : string {
-        global $wpdb;
-        $allowed_post_types = ( Option::check( 'post_types' ) ? Option::get( 'post_types' ) : [] );
-        if ( in_array( 'product', $allowed_post_types ) ) {
-            unset($allowed_post_types[array_search( 'product', $allowed_post_types )]);
-        }
-        // Create a string of placeholders and prepare the whole list of post types
-        $placeholders = implode( ', ', array_fill( 0, count( $allowed_post_types ), '%s' ) );
-        $post_types = $wpdb->prepare( $placeholders, $allowed_post_types );
-        // $post_types is now a string ready to use in an IN clause
-        return $post_types;
-    }
-
-    /**
      * Retrieves custom post types (CPTs), optionally excluding specified types.
      *
      * @param array $excludes An array of post type names to exclude from the results.
@@ -41,57 +21,10 @@ trait SettingHelper
         }
         $types = [];
         foreach ( $post_types as $post_type ) {
-            $label = get_post_type_labels( $post_type );
-            $types[$label->name] = $post_type->name;
+            // register_post_type() already built these labels (WP_Post_Type::$labels).
+            $types[$post_type->labels->name] = $post_type->name;
         }
         return $types;
-    }
-
-    /**
-     * Retrieves a list of items based on provided IDs, optionally including their post types.
-     *
-     * @param array $ids  An array of IDs for which to retrieve items.
-     * @param bool  $type Optional. Whether to include the post type in the label. Default false.
-     * @return array An array of associative arrays, each containing 'value' (ID) and 'label'
-     */
-    public function get_items( $ids, $type = false ) {
-        $list = [];
-        $i = 0;
-        foreach ( $ids as $id ) {
-            // Create Array of Objects
-            $post_type = ( $type === true ? " (" . $this->post_type( $id ) . ")" : "" );
-            $title = get_the_title( $id );
-            $title = html_entity_decode( $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-            if ( !empty( $title ) ) {
-                $post = [
-                    'value' => (string) $id,
-                    'label' => $title . $post_type,
-                ];
-                array_push( $list, $post );
-            }
-            $i++;
-        }
-        return $list;
-    }
-
-    /**
-     * Get post type label from post type object
-     * 
-     * @param int $post_id
-     * @return string
-     */
-    public function post_type( $post_id ) {
-        $post_type = get_post_type( $post_id );
-        if ( !$post_type ) {
-            error_log( "Post type not found for post ID: " . $post_id );
-            return '';
-        }
-        $post_type_obj = get_post_type_object( $post_type );
-        if ( !$post_type_obj || !isset( $post_type_obj->labels ) || !isset( $post_type_obj->labels->singular_name ) ) {
-            error_log( "Invalid post type object structure for post type: " . $post_type );
-            return '';
-        }
-        return $post_type_obj->labels->singular_name;
     }
 
     /**

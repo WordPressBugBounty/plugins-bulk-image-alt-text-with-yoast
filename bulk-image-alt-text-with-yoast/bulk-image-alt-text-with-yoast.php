@@ -1,12 +1,14 @@
 <?php
 
 /*
-* Plugin Name: BIALTY - Bulk Image Alt Text (Alt tag, Alt Attribute) with Yoast SEO + WooCommerce
+* Plugin Name: Bulk Auto Image Alt Text (Alt tag, Alt attribute) optimizer (image SEO)
 * Plugin URI: https://better-robots.com/product/plugin-bialty-woocommerce-pro/
 * Description: Auto-add Alt texts, also called Alt Tags or Alt Attributes, from YOAST SEO Focus Keyword field (or page/post/product title) with your page/post/product title, to all images contained on your pages, posts, products, portfolios for better Google Ranking on search engines – Fully compatible with Woocommerce
 * Author: Pagup
-* Version: 2.2.10
+* Version: 2.2.11
 * Author URI: https://pagup.com/
+* License: GPLv2 or later
+* License URI: http://www.gnu.org/licenses/gpl-2.0.html
 * Text Domain: bulk-image-alt-text-with-yoast
 * Domain Path: /languages/
 */
@@ -84,6 +86,7 @@ if ( function_exists( 'bialty_fs' ) ) {
             $freemius_link
         ) {
             $break = "<br><br>";
+            /* translators: 1: first name of the current user, 2: line breaks (HTML) between paragraphs. */
             return sprintf( esc_html__( 'Hey %1$s, %2$s Click on Allow & Continue to start optimizing your images with ALT tags :)!  Don\'t spend hours at adding manually alt tags to your images. BIALTY will use your YOAST settings automatically to get better results on search engines and improve your SEO. %2$s Never miss an important update -- opt-in to our security and feature updates notifications. %2$s See you on the other side.', 'bulk-image-alt-text-with-yoast' ), $user_first_name, $break );
         }
 

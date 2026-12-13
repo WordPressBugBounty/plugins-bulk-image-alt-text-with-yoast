@@ -13,14 +13,6 @@ class Asset
 
     }
 
-    public static function style_remote( $name, $file )
-    {
-        wp_register_style( $name, "{$file}" );
-
-        wp_enqueue_style( $name );
-
-    }
-
     public static function script( $name, $file, $array = [], $footer = false )
     {
         wp_register_script( $name, Plugin::url($file), $array, filemtime( Plugin::path($file) ), $footer );

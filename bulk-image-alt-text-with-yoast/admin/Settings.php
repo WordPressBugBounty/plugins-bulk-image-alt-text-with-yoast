@@ -7,6 +7,10 @@ use \Pagup\Bialty\Controllers\MetaboxController;
 use \Pagup\Bialty\Controllers\OptionsController;
 use \Pagup\Bialty\Controllers\SettingsController;
 
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
 require_once __DIR__ . '/AgentControl.php';
 
 //require \Pagup\Bialty\Core\Plugin::path('vendor/persist-admin-notices-dismissal/persist-admin-notices-dismissal.php');
@@ -77,11 +81,17 @@ class Settings {
         return $links;
     }
 
-    public function assets() {
-        
+    /**
+     * Admin styles and scripts. The settings app loads only on its own screen,
+     * identified by the hook suffix WordPress gives its menu page.
+     *
+     * @param string $hook_suffix Hook suffix of the current admin screen.
+     */
+    public function assets( $hook_suffix = '' ) {
+
         Asset::style('bialty_metabox', 'admin/assets/metabox.css');
 
-        if ( isset($_GET['page']) && !empty($_GET['page']) && $_GET['page'] === "bialty" ) {
+        if ( 'toplevel_page_bialty' === $hook_suffix ) {
             // Freemius renders onboarding without the settings app or its localized data.
             if ( bialty_fs()->is_activation_mode() ) {
                 return;
@@ -120,16 +130,48 @@ class Settings {
     
     }
 
+    /**
+     * Loads the settings app bundle as a JavaScript module.
+     *
+     * The bundle is registered and enqueued by Asset::script(); only the type of the tag that
+     * WordPress printed for it changes. Its other attributes and any inline script are kept.
+     *
+     * @param string $tag    Script markup printed by WordPress.
+     * @param string $handle Script handle.
+     * @param string $src    Script URL.
+     * @return string
+     */
     function add_module_to_script( $tag, $handle, $src ) {
 
-        if (BIALTY_PLUGIN_MODE === "production") {
-            if ( 'bialty__main' === $handle ) {
-                $tag = '<script type="module" src="' . esc_url( $src ) . '"></script>';
+        $modules = ( BIALTY_PLUGIN_MODE === "production" ) ? array( 'bialty__main' ) : array( 'bialty__client', 'bialty__main' );
+
+        if ( ! is_string( $tag ) || ! in_array( $handle, $modules, true ) ) {
+            return $tag;
+        }
+
+        // The external script is the one with a src attribute; inline scripts are left as they are.
+        if ( class_exists( 'WP_HTML_Tag_Processor' ) ) {
+            $processor = new \WP_HTML_Tag_Processor( $tag );
+            while ( $processor->next_tag( 'SCRIPT' ) ) {
+                if ( null !== $processor->get_attribute( 'src' ) ) {
+                    $processor->set_attribute( 'type', 'module' );
+                    return $processor->get_updated_html();
+                }
             }
-        } else {
-            if ( 'bialty__client' === $handle || 'bialty__main' === $handle ) {
-                $tag = '<script type="module" src="' . esc_url( $src ) . '"></script>';
-            }
+            return $tag;
+        }
+
+        // WordPress before 6.2 has no HTML API. The plugin attaches no inline script to this handle, so
+        // WordPress prints a single script element; its type becomes "module" (before 5.3 WordPress wrote
+        // type='text/javascript'). Markup with more than one script element is not edited as text.
+        if ( 1 !== substr_count( strtolower( $tag ), '<script' ) ) {
+            return $tag;
+        }
+
+        $replaced = 0;
+        $tag = preg_replace( '/(<script\b[^>]*?\stype=)([\'"])text\/javascript\2/i', '$1$2module$2', $tag, 1, $replaced );
+        if ( 0 === $replaced ) {
+            $tag = preg_replace( '/<script\b/i', '<script type="module"', $tag, 1 );
         }
 
         return $tag;
@@ -149,7 +191,8 @@ class Settings {
     // }
 
     public function hide_wp_notifications_on_bialty_page() {
-        if ( isset($_GET['page']) && !empty($_GET['page']) && $_GET['page'] === "bialty" ) {
+        $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+        if ( $screen && 'toplevel_page_bialty' === $screen->id ) {
             echo '<style>
                 #message, .update-nag, .notice, .notice-success, .notice-error, .notice-warning, .notice-info {
                     display: none !important;
@@ -163,4 +206,5 @@ class Settings {
     }
 }
 
-$settings = new Settings;
+// A plugin-prefixed global: this file is included at global scope on admin requests.
+$bialty_settings = new Settings();
